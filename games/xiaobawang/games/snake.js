@@ -35,6 +35,7 @@ class SnakeGame {
     start() {
         this.running = true;
         document.addEventListener('keydown', this._keyHandler);
+        if (SnakeTouchPad.wanted()) this._pad = new SnakeTouchPad(dir => this._turn(dir));
         if (window.activateTimer) window.activateTimer();
         this._interval = setInterval(() => this._tick(), this.speed);
         this._draw(); // initial render
@@ -43,22 +44,27 @@ class SnakeGame {
     stop() {
         this.running = false;
         document.removeEventListener('keydown', this._keyHandler);
+        if (this._pad) { this._pad.destroy(); this._pad = null; }
         if (this._interval) { clearInterval(this._interval); this._interval = null; }
     }
 
     _onKey(e) {
         if (!this.running) return;
-        const key = e.key.toLowerCase();
-        let nx = this.nextDir.x, ny = this.nextDir.y;
-
-        if ((key === 'arrowup'    || key === 'w') && this.dir.y !== 1)  { nx = 0; ny = -1; }
-        else if ((key === 'arrowdown'  || key === 's') && this.dir.y !== -1) { nx = 0; ny = 1;  }
-        else if ((key === 'arrowleft'  || key === 'a') && this.dir.x !== 1)  { nx = -1; ny = 0; }
-        else if ((key === 'arrowright' || key === 'd') && this.dir.x !== -1) { nx = 1;  ny = 0; }
-        else return;
-
-        this.nextDir = { x: nx, y: ny };
+        const map = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+                      arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+        const dir = map[e.key.toLowerCase()];
+        if (!dir) return;
+        this._turn(dir);
         e.preventDefault();
+    }
+
+    // Shared by keyboard and touch D-pad. Ignores reversing straight into the body.
+    _turn(dir) {
+        if (!this.running) return;
+        const v = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+        if (!v) return;
+        if (v[0] === -this.dir.x && v[1] === -this.dir.y) return;
+        this.nextDir = { x: v[0], y: v[1] };
     }
 
     _randomFood() {
@@ -206,7 +212,7 @@ class SnakeGame {
             ctx.fillStyle = 'rgba(255,255,255,0.35)';
             ctx.font = '13px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('方向键 / WASD 控制方向', W / 2, offsetY - 8);
+            ctx.fillText(this._pad ? '右下角方向键 / 方向键 控制方向' : '方向键 / WASD 控制方向', W / 2, offsetY - 8);
             ctx.textAlign = 'left';
         }
 
@@ -226,6 +232,133 @@ class SnakeGame {
         ctx.lineTo(x,     y + r);
         ctx.arcTo(x,     y,     x + r, y,          r);
         ctx.closePath();
+    }
+}
+
+// ================================================================
+// Touch D-pad (bottom-right). Shown only on touch devices.
+// One pad element; direction comes from the finger's angle to the pad
+// centre, so sliding between arrows without lifting works.
+// Sized with min(vw, vh) + clamp() and re-evaluated on resize /
+// orientation / fold changes, so it fits phone, folded cover screen
+// and unfolded inner screen alike; offsets respect safe-area insets.
+// ================================================================
+class SnakeTouchPad {
+    static wanted() {
+        return (window.matchMedia && matchMedia('(pointer: coarse)').matches)
+            || navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    }
+
+    static _injectStyle() {
+        if (document.getElementById('sk-dpad-style')) return;
+        const st = document.createElement('style');
+        st.id = 'sk-dpad-style';
+        st.textContent = `
+.sk-dpad {
+  --sz: clamp(132px, min(36vw, 36vh), 210px);
+  position: fixed; z-index: 2147483000;
+  right:  calc(env(safe-area-inset-right, 0px)  + max(12px, 2.5vmin));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + max(12px, 2.5vmin));
+  width: var(--sz); height: var(--sz); border-radius: 50%;
+  background: rgba(255,255,255,0.10); border: 2px solid rgba(255,255,255,0.22);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  opacity: 0.72; transition: opacity .15s;
+}
+.sk-dpad.active { opacity: 0.95; }
+.sk-dpad b {
+  position: absolute; width: 34%; height: 34%; border-radius: 22%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.18); color: #fff;
+  pointer-events: none;
+  transition: background .08s, transform .08s;
+}
+/* Arrows drawn with CSS borders: no dependency on fonts having ▲▼◀▶ */
+.sk-dpad b::after { content: ''; width: 0; height: 0; border: calc(var(--sz) * 0.065) solid transparent; }
+.sk-dpad .u::after { border-bottom-color: #fff; margin-top: calc(var(--sz) * -0.06); }
+.sk-dpad .d::after { border-top-color: #fff;    margin-top: calc(var(--sz) *  0.06); }
+.sk-dpad .l::after { border-right-color: #fff;  margin-left: calc(var(--sz) * -0.06); }
+.sk-dpad .r::after { border-left-color: #fff;   margin-left: calc(var(--sz) *  0.06); }
+.sk-dpad b.on { background: rgba(46,204,113,0.85); transform: scale(0.92); }
+.sk-dpad .u { left: 33%; top: 3%; }
+.sk-dpad .d { left: 33%; bottom: 3%; }
+.sk-dpad .l { top: 33%; left: 3%; }
+.sk-dpad .r { top: 33%; right: 3%; }
+/* Tall narrow screens (folded cover screens, phones in portrait) */
+@media (max-aspect-ratio: 9/16) { .sk-dpad { --sz: clamp(132px, 44vw, 200px); } }
+`;
+        document.head.appendChild(st);
+    }
+
+    constructor(onDir) {
+        SnakeTouchPad._injectStyle();
+        this.onDir = onDir;
+        this.cur = null;
+        this.pid = null;
+        const el = this.el = document.createElement('div');
+        el.className = 'sk-dpad';
+        el.setAttribute('aria-label', '方向键');
+        el.innerHTML = '<b class="u"></b><b class="d"></b><b class="l"></b><b class="r"></b>';
+        this.btn = { up: el.querySelector('.u'), down: el.querySelector('.d'),
+                     left: el.querySelector('.l'), right: el.querySelector('.r') };
+
+        this._down = e => {
+            e.preventDefault();
+            this.pid = e.pointerId;
+            try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            el.classList.add('active');
+            this._handle(e, true);
+        };
+        this._move = e => { if (e.pointerId === this.pid) { e.preventDefault(); this._handle(e, false); } };
+        this._up = e => {
+            if (e.pointerId !== this.pid) return;
+            this.pid = null; this._light(null); el.classList.remove('active');
+        };
+        this._block = e => e.preventDefault();          // no scroll / zoom / context menu
+        this._reparent = () => this._mount();           // follow element-level fullscreen
+
+        el.addEventListener('pointerdown', this._down);
+        el.addEventListener('pointermove', this._move);
+        el.addEventListener('pointerup', this._up);
+        el.addEventListener('pointercancel', this._up);
+        el.addEventListener('lostpointercapture', this._up);
+        el.addEventListener('touchstart', this._block, { passive: false });
+        el.addEventListener('contextmenu', this._block);
+        document.addEventListener('fullscreenchange', this._reparent);
+        document.addEventListener('webkitfullscreenchange', this._reparent);
+        this._mount();
+    }
+
+    _mount() {
+        const fs = document.fullscreenElement || document.webkitFullscreenElement;
+        const host = (fs && fs.tagName !== 'CANVAS') ? fs : document.body;
+        if (this.el.parentNode !== host) host.appendChild(this.el);
+    }
+
+    _handle(e, first) {
+        const r = this.el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        // Small dead zone in the centre while sliding, so a resting thumb doesn't jitter.
+        if (!first && Math.hypot(dx, dy) < r.width * 0.12) return;
+        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        if (dir === this.cur && !first) return;
+        this._light(dir);
+        this.onDir(dir);
+        if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+    }
+
+    _light(dir) {
+        if (this.cur && this.btn[this.cur]) this.btn[this.cur].classList.remove('on');
+        this.cur = dir;
+        if (dir) this.btn[dir].classList.add('on');
+    }
+
+    destroy() {
+        document.removeEventListener('fullscreenchange', this._reparent);
+        document.removeEventListener('webkitfullscreenchange', this._reparent);
+        this.el.remove();
     }
 }
 
