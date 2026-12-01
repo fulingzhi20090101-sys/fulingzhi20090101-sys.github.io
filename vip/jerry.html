@@ -96,9 +96,6 @@
             <div class="section-title">📊 答题统计</div>
             <div style="margin-bottom:10px">
                 <select id="answerStatsUser" onchange="loadAnswerStats()" style="padding:6px 12px;border:2px solid #ecf0f1;border-radius:8px;font-size:0.9rem">
-                    <option value="tom">Tom</option>
-                    <option value="zy26">ZY26</option>
-                    <option value="george">George</option>
                 </select>
             </div>
             <div id="answerStats" style="font-size:0.85rem;color:#7f8c8d">点击用户查看</div>
@@ -119,16 +116,22 @@
     <div class="toast" id="toast"></div>
 
     <script src="vip_common.js?v=7"></script>
+    <script src="users.js?v=1"></script>
     <script>
         const USER_KEY = 'vip_jerry';
         const AVATARS = ['🧑‍💻','👨‍💼','🦸','🧙','🤖','👾','🐉','🦅','🐯','🐵','🦊','🐼','🎯','🏆','💎','🔥','👦','👧','🧒','🤴','👸','🧑‍🚀','🧑‍🎓','🦋','🐝','🐢','🦈','🐙','🦜','🐿️','🦔','🌸','🌻','🌺','🌵','🍄','🌴','🍀','🎄','👽','👻','🎃','⭐','🌈','🔮','🎪','🦀'];
-        const ALL_USERS = [
-            { id: 'zy26', name: 'ZY26', defaultAvatar: '🐯' },
-            { id: 'george', name: 'George', defaultAvatar: '🐵' },
-            { id: 'tom', name: 'Tom', defaultAvatar: '🐱' },
-            { id: 'jerry', name: 'Jerry', defaultAvatar: '🧑‍💻' },
-        ];
-        let selectedContentUser = 'zy26';
+        const ALL_USERS = VipUsers.ids().map(id => ({ id, name: VipUsers.get(id).name, defaultAvatar: VipUsers.get(id).avatar }));
+        let selectedContentUser = ALL_USERS.find(u => u.id !== 'jerry')?.id || 'jerry';
+
+        // 答题统计 dropdown: every non-admin user, from users.js
+        (function fillAnswerStatsUsers() {
+            const sel = document.getElementById('answerStatsUser');
+            ALL_USERS.filter(u => VipUsers.get(u.id).role !== 'admin').forEach(u => {
+                const o = document.createElement('option');
+                o.value = u.id; o.textContent = u.name;
+                sel.appendChild(o);
+            });
+        })();
 
         function init() {
             if (!VipSession.requireAuth('jerry')) return;
@@ -229,9 +232,9 @@
             const menu = document.getElementById('contentMenu');
             const uid = selectedContentUser;
             menu.innerHTML =
-                '<a href="' + uid + '_quiz.html" class="menu-item">' +
+                '<a href="' + VipUsers.quizUrl(uid) + '" class="menu-item">' +
                     '<div class="icon">✍️</div>做题</a>' +
-                '<a href="' + uid + '_game.html" class="menu-item">' +
+                '<a href="' + VipUsers.gameUrl(uid) + '" class="menu-item">' +
                     '<div class="icon">🎮</div>游戏</a>';
         }
 

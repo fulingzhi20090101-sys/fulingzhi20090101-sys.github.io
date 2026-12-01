@@ -57,23 +57,8 @@
         <h1><span>👑</span> VIP 专区</h1>
         <p>老付家尊贵会员</p>
 
-        <div class="users" style="grid-template-columns: 1fr 1fr;">
-            <div class="user-card" onclick="showLogin('zy26')">
-                <div class="user-avatar" id="avatar_zy26">🐯</div>
-                <div class="user-name">ZY26</div>
-            </div>
-            <div class="user-card" onclick="showLogin('george')">
-                <div class="user-avatar" id="avatar_george">🐵</div>
-                <div class="user-name">George</div>
-            </div>
-            <div class="user-card" onclick="showLogin('tom')">
-                <div class="user-avatar" id="avatar_tom">🐱</div>
-                <div class="user-name">Tom</div>
-            </div>
-            <div class="user-card" onclick="showLogin('jerry')">
-                <div class="user-avatar" id="avatar_jerry">🧑‍💻</div>
-                <div class="user-name">Jerry</div>
-            </div>
+        <div class="users" id="userCards" style="grid-template-columns: 1fr 1fr;">
+            <!-- filled from users.js -->
         </div>
 
         <a href="../index.html" class="back">← 返回主页</a>
@@ -100,14 +85,32 @@
         </div>
     </div>
 
+    <script src="users.js?v=1"></script>
     <script>
         const API = '';
-        const users = {
-            zy26:   { name: 'ZY26',   avatar: '🐯', page: 'zy26.html' },
-            george: { name: 'George', avatar: '🐵', page: 'george.html' },
-            tom:    { name: 'Tom',    avatar: '🐱', page: 'tom.html' },
-            jerry:  { name: 'Jerry',  avatar: '🧑‍💻', page: 'jerry.html' }
-        };
+        const users = {};
+        VipUsers.ids().forEach(uid => {
+            const u = VipUsers.get(uid);
+            users[uid] = { name: u.name, avatar: u.avatar, page: VipUsers.homeUrl(uid) };
+        });
+
+        (function renderUserCards() {
+            const box = document.getElementById('userCards');
+            VipUsers.ids().forEach(uid => {
+                const card = document.createElement('div');
+                card.className = 'user-card';
+                card.onclick = () => showLogin(uid);
+                const av = document.createElement('div');
+                av.className = 'user-avatar';
+                av.id = 'avatar_' + uid;
+                av.textContent = users[uid].avatar;
+                const nm = document.createElement('div');
+                nm.className = 'user-name';
+                nm.textContent = users[uid].name;
+                card.append(av, nm);
+                box.appendChild(card);
+            });
+        })();
         let currentUser = null;
 
         let pollInterval = null;
@@ -294,7 +297,7 @@
         });
 
         function loadAvatars() {
-            const uids = ['zy26', 'george', 'tom', 'jerry'];
+            const uids = VipUsers.ids();
             uids.forEach(uid => {
                 fetch(API + '/api/avatar/' + uid).then(r => r.json()).then(data => {
                     if (data && data.avatar) {
