@@ -36,6 +36,10 @@
         .install-btn { display: block; margin: 0 auto 28px; border: 0; border-radius: 999px; background: #e67e22; color: #fff;
             font: inherit; font-size: 16px; font-weight: 600; padding: 10px 24px; cursor: pointer; box-shadow: 0 3px 10px rgba(230,126,34,.35); }
         .install-btn[hidden] { display: none; }
+        .info-link { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto; padding: 14px; border-radius: 14px;
+            background: #eef5fb; border: 2px solid #d6e9f8; color: var(--primary-color); text-decoration: none; font-size: 1.1rem; font-weight: bold; transition: all .3s ease; }
+        .info-link span { font-size: .85rem; font-weight: normal; color: #7f8c8d; }
+        .info-link:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(52,152,219,.2); }
     </style>
 </head>
 <body>
@@ -44,6 +48,8 @@
         <p>欢迎来到老付家<br>这里记录学习，分享快乐，还有一些好玩的小游戏。</p>
 
         <button type="button" class="install-btn" data-pwa-install>📲 安装老付家 App</button>
+
+        <a class="info-link" href="info/">📚 资料<span>家里常用信息、链接</span></a>
 
         <div class="section-label">👑 VIP 通道</div>
         <div class="vip-users" style="grid-template-columns: 1fr 1fr;">

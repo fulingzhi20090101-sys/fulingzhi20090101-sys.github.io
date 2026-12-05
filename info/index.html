@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2c3e50">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="老付家">
+    <script src="/pwa.js?v=3" defer></script>
+    <title>资料 | 老付家</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e67e22; --bg: #f8f9fa; --muted: #7f8c8d; --line: #ecf0f1; }
+        * { box-sizing: border-box; }
+        body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--primary); margin: 0; }
+        .wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+        header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+        header a.home { text-decoration: none; color: var(--muted); font-size: 15px; white-space: nowrap; }
+        header h1 { margin: 0; font-size: 1.6rem; border-bottom: 3px solid var(--accent); padding-bottom: 2px; }
+        .search { width: 100%; border: 1px solid #dfe6e9; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 16px; background: #fff; outline: none; }
+        .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(230,126,34,.15); }
+        .cat { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.05); margin-top: 16px; overflow: hidden; }
+        .cat h2 { margin: 0; padding: 14px 16px 8px; font-size: 1.05rem; color: var(--muted); }
+        .item { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-top: 1px solid var(--line); text-decoration: none; color: var(--primary); }
+        .item:active, .item:hover { background: #fdf2e9; }
+        .item .t { flex: 1; min-width: 0; }
+        .item .title { font-size: 1rem; font-weight: 600; }
+        .item .note { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+        .item .kind { color: #b2bec3; font-size: 1.1rem; flex: none; }
+        .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+        article { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.05); padding: 20px 18px; margin-top: 8px; line-height: 1.8; font-size: 1.02rem; }
+        article h2 { margin: 0 0 4px; font-size: 1.35rem; }
+        article .meta { color: var(--muted); font-size: .85rem; margin-bottom: 12px; }
+        article h3 { font-size: 1.1rem; margin: 18px 0 6px; }
+        article ul { padding-left: 1.3em; margin: 6px 0; }
+        article a { color: var(--accent); word-break: break-all; }
+        .back { display: inline-block; margin-top: 4px; color: var(--muted); text-decoration: none; font-size: 15px; }
+        mark { background: #fdebd0; color: inherit; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <a class="home" href="/">← 首页</a>
+            <h1>📚 资料</h1>
+        </header>
+        <div id="view"></div>
+    </div>
+
+    <script src="data.js?v=1"></script>
+    <script>
+    (function () {
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const safeUrl = u => /^(https?:|mailto:|tel:|\/|#)/i.test(u) ? u : '#';
+
+        // inline: **bold** and [text](url), on already-escaped text
+        function inline(s) {
+            return esc(s)
+                .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+                .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => {
+                    const href = safeUrl(u.replace(/&amp;/g, '&'));
+                    const ext = /^https?:/i.test(href);
+                    return '<a href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>';
+                });
+        }
+        function render(body) {
+            const out = []; let para = [], list = [];
+            const flushP = () => { if (para.length) out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; };
+            const flushL = () => { if (list.length) out.push('<ul>' + list.map(li => '<li>' + inline(li) + '</li>').join('') + '</ul>'); list = []; };
+            String(body || '').replace(/\r/g, '').split('\n').forEach(raw => {
+                const line = raw.trim();
+                if (!line) { flushP(); flushL(); return; }
+                if (line.startsWith('# ')) { flushP(); flushL(); out.push('<h3>' + inline(line.slice(2)) + '</h3>'); return; }
+                if (/^[-*] /.test(line)) { flushP(); list.push(line.slice(2)); return; }
+                flushL(); para.push(line);
+            });
+            flushP(); flushL();
+            return out.join('');
+        }
+
+        const all = [];
+        (typeof INFO_CATEGORIES !== 'undefined' ? INFO_CATEGORIES : []).forEach(c => (c.items || []).forEach(it => all.push({ cat: c, it })));
+        const view = document.getElementById('view');
+        let query = '';
+
+        function itemRow(it) {
+            const isLink = !!it.url;
+            const href = isLink ? safeUrl(it.url) : '#a/' + encodeURIComponent(it.id);
+            const sub = [it.note, it.updated ? '更新于 ' + it.updated : ''].filter(Boolean).join(' · ');
+            return '<a class="item" href="' + esc(href) + '"' + (isLink ? ' target="_blank" rel="noopener"' : '') + '>' +
+                '<div class="t"><div class="title">' + esc(it.title) + '</div>' + (sub ? '<div class="note">' + esc(sub) + '</div>' : '') + '</div>' +
+                '<span class="kind">' + (isLink ? '↗' : '›') + '</span></a>';
+        }
+
+        function showList() {
+            document.title = '资料 | 老付家';
+            view.innerHTML = '<input class="search" id="q" type="search" placeholder="🔍 搜索资料" value="' + esc(query) + '"><div id="cats"></div>';
+            const q = document.getElementById('q');
+            q.addEventListener('input', () => { query = q.value; drawCats(); });
+            drawCats();
+        }
+        function drawCats() {
+            const k = query.trim().toLowerCase();
+            const hit = ({ it }) => !k || [it.title, it.note, it.body, it.url].some(v => v && String(v).toLowerCase().includes(k));
+            const html = (INFO_CATEGORIES || []).map(c => {
+                const items = (c.items || []).filter(it => hit({ it }));
+                if (!items.length) return '';
+                return '<section class="cat"><h2>' + esc((c.icon ? c.icon + ' ' : '') + c.name) + '</h2>' + items.map(itemRow).join('') + '</section>';
+            }).join('');
+            document.getElementById('cats').innerHTML = html || '<div class="empty">' + (k ? '没有找到相关资料' : '还没有资料') + '</div>';
+        }
+
+        function showArticle(id) {
+            const found = all.find(x => !x.it.url && x.it.id === id);
+            if (!found) { location.hash = ''; return; }
+            const it = found.it;
+            document.title = it.title + ' | 老付家';
+            view.innerHTML = '<a class="back" href="#">← 返回资料列表</a><article><h2>' + esc(it.title) + '</h2>' +
+                '<div class="meta">' + esc([found.cat.name, it.updated ? '更新于 ' + it.updated : ''].filter(Boolean).join(' · ')) + '</div>' +
+                render(it.body) + '</article>';
+            window.scrollTo(0, 0);
+        }
+
+        function route() {
+            const m = location.hash.match(/^#a\/(.+)$/);
+            if (m) showArticle(decodeURIComponent(m[1])); else showList();
+        }
+        window.addEventListener('hashchange', route);
+        route();
+    })();
+    </script>
+</body>
+</html>
