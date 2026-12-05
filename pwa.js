@@ -29,6 +29,11 @@ if ('serviceWorker' in navigator) {
         if (iOS && /CriOS|FxiOS|EdgiOS/.test(ua)) return 'iPhone 上需要用 <b>Safari</b> 安装：<br>用 Safari 打开 laofujia.com，再点这个按钮。';
         if (iOS) return '1. 点屏幕底部的「分享」按钮（方框带向上箭头）<br>2. 往下滑，选「添加到主屏幕」<br>3. 点右上角「添加」';
         if (/SamsungBrowser/.test(ua)) return '1. 点底部菜单「≡」<br>2. 选「添加页面至」→「主屏幕」';
+        const tip = '<br><br>如果提示没有权限：到手机「设置 → 应用 → 这个浏览器 → 权限」，打开「创建桌面快捷方式」，再试一次。';
+        if (/HuaweiBrowser|HONORBrowser/i.test(ua)) return '1. 点屏幕<b>底部</b>的菜单「≡」（看不到底部栏就把页面往下拉一下）<br>2. 选「添加至」→「桌面」<br>3. 点「添加」' + tip;
+        if (/MiuiBrowser|XiaoMi/i.test(ua)) return '1. 点屏幕<b>底部</b>的菜单「≡」<br>2. 选「添加到桌面」或「添加到」→「手机桌面」' + tip;
+        if (/HeyTapBrowser|OppoBrowser|VivoBrowser|UCBrowser|MQQBrowser|Quark/i.test(ua)) return '1. 打开浏览器菜单（底部「≡」或右上角「⋮」）<br>2. 找「添加到桌面」或「发送到桌面」' + tip;
+        if (/Android/.test(ua) && !/Chrome\/[.0-9]+ Mobile Safari/.test(ua.replace(/ (EdgA|OPR|Firefox)\/.*/, ''))) return '在浏览器的菜单里（底部「≡」或右上角「⋮」），找「添加到桌面」「添加到主屏幕」或「发送到桌面」。<br><br>也可以用 Chrome 打开 laofujia.com，再点这个按钮。' + tip;
         if (/Android/.test(ua)) return '1. 点右上角「⋮」<br>2. 往下滑，选「添加到主屏幕」或「安装应用」<br>3. 再点「安装」<br><br>如果菜单里只有「打开应用」，说明已经装过了，直接从桌面打开「老付家」即可。';
         return '电脑上：点地址栏右边的「安装」图标（一个带箭头的小屏幕），或浏览器菜单里的「安装老付家」。';
     }
