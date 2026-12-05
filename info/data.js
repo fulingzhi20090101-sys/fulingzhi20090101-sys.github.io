@@ -35,6 +35,14 @@ const INFO_CATEGORIES = [
         ],
     },
     {
+        name: '魔方',
+        icon: '🧊',
+        items: [
+            { title: '4×4 OLL 奇偶（顶层一条棱翻了）', url: 'https://sg.speedcube.com.au/blogs/speedcubing-solutions/4x4-oll-parity-algorithms', note: 'OLL Parity on a 4x4 · Speedcube', updated: '2026-12-05' },
+            { title: '4×4 PLL 奇偶（两条棱互换）', url: 'https://speedcube.com.au/pages/4x4-pll-parity-algorithms', note: 'PLL Parity on a 4x4 · Speedcube', updated: '2026-12-05' },
+        ],
+    },
+    {
         name: '出行与里程',
         icon: '✈️',
         items: [
