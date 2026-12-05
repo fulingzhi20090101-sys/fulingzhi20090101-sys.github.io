@@ -33,12 +33,17 @@
         .vip-name { font-size: 1rem; font-weight: bold; }
 
         .footer { margin-top: 30px; font-size: 0.8rem; color: #bdc3c7; }
+        .install-btn { display: block; margin: 0 auto 28px; border: 0; border-radius: 999px; background: #e67e22; color: #fff;
+            font: inherit; font-size: 16px; font-weight: 600; padding: 10px 24px; cursor: pointer; box-shadow: 0 3px 10px rgba(230,126,34,.35); }
+        .install-btn[hidden] { display: none; }
     </style>
 </head>
 <body>
     <div class="card">
         <h1>老付家</h1>
         <p>欢迎来到老付家<br>这里记录学习，分享快乐，还有一些好玩的小游戏。</p>
+
+        <button type="button" class="install-btn" data-pwa-install hidden>📲 安装老付家 App</button>
 
         <div class="section-label">👑 VIP 通道</div>
         <div class="vip-users" style="grid-template-columns: 1fr 1fr;">
