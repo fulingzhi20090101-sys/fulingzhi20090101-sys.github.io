@@ -1,7 +1,7 @@
 // laofujia.com service worker — makes the site installable as an app.
 // Network-first: users always get the latest page; the cache is only an
 // offline fallback. API calls and other sites are never touched.
-const CACHE = 'laofujia-v1';
+const CACHE = 'laofujia-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -19,8 +19,13 @@ self.addEventListener('fetch', (e) => {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
+    // cache:'no-cache' makes the browser re-check with the server every time (cheap 304s),
+    // so a phone never keeps an old page or script from its HTTP cache.
+    const fresh = req.mode === 'navigate'
+        ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+        : fetch(new Request(req, { cache: 'no-cache' }));
     e.respondWith(
-        fetch(req)
+        fresh
             .then((res) => {
                 if (res.status === 200 && res.type === 'basic') {
                     const copy = res.clone();
