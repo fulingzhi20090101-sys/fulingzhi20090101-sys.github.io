@@ -17,4 +17,11 @@ const INFO_CATEGORIES = [
             { title: '4×4 PLL 奇偶（两条棱互换）', url: 'https://speedcube.com.au/pages/4x4-pll-parity-algorithms', note: 'PLL Parity on a 4x4 · Speedcube', updated: '2026-12-05' },
         ],
     },
+    {
+        name: '历史',
+        icon: '🗺️',
+        items: [
+            { title: '江山时序 · 中国历史交互地图', url: 'https://deanchen.me/jiangshan-map/', note: '拖动时间轴看公元前403年至今的疆域变化，点城市看历代沿革', updated: '2026-12-18' },
+        ],
+    },
 ];
