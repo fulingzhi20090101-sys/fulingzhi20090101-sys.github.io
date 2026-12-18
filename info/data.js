@@ -21,7 +21,7 @@ const INFO_CATEGORIES = [
         name: '历史',
         icon: '🗺️',
         items: [
-            { title: '江山时序 · 中国历史交互地图', url: 'https://deanchen.me/jiangshan-map/', note: '拖动时间轴看公元前403年至今的疆域变化，点城市看历代沿革', updated: '2026-12-18' },
+            { title: '江山时序 · 中国历史交互地图', url: '/jiangshan-map/', note: '本站镜像，基于开源项目「江山时序」（DeanChensj，GPL-3.0）。拖动时间轴看公元前403年至今的疆域变化，点城市看历代沿革', updated: '2026-12-18' },
         ],
     },
 ];

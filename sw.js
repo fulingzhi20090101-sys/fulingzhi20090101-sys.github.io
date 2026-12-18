@@ -1,7 +1,7 @@
 // laofujia.com service worker — makes the site installable as an app.
 // Network-first: users always get the latest page; the cache is only an
 // offline fallback. API calls and other sites are never touched.
-const CACHE = 'laofujia-v2';
+const CACHE = 'laofujia-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -18,6 +18,9 @@ self.addEventListener('fetch', (e) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+    // /jiangshan-map/ is a separate project (a fork, served by GitHub Pages) with large
+    // map files and its own caching: leave it to the browser.
+    if (url.pathname.startsWith('/jiangshan-map/')) return;
 
     // cache:'no-cache' makes the browser re-check with the server every time (cheap 304s),
     // so a phone never keeps an old page or script from its HTTP cache.
