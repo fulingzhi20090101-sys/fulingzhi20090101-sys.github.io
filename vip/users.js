@@ -5,7 +5,7 @@
 // adding a user means adding one entry here (later: one record in
 // the Worker's user table — see VipUsers.load()).
 //
-//   role:  'admin' (manage others) | 'vip'
+//   role:  'admin' (manage others) | 'vip'  (self-registered users: 'member', see member())
 //   chars: which character set the quiz uses: 'p1' | 'p5'
 //   math:  maths set for the quiz, or null for none: 'p1'
 //   home:  optional custom home page (admin uses jerry.html)
@@ -19,7 +19,20 @@ const VIP_USERS = {
 
 const VipUsers = {
     ids() { return Object.keys(VIP_USERS); },
-    get(id) { return VIP_USERS[id] || null; },
+    get(id) { return VIP_USERS[id] || this.member(id); },
+
+    // Self-registered members are not listed here: they live in the Worker's
+    // "members" table. A member page works for the member who is logged in,
+    // using the profile saved in the session at login.
+    member(id) {
+        try {
+            const s = JSON.parse(sessionStorage.getItem('vip_session') || 'null');
+            if (s && s.userId === id && s.role === 'member') {
+                return { name: s.name || id, avatar: s.avatar || '🙂', role: 'member', chars: 'p1', math: null };
+            }
+        } catch (e) {}
+        return null;
+    },
 
     homeUrl(id)  { const u = VIP_USERS[id]; return (u && u.home) || ('home.html?u=' + encodeURIComponent(id)); },
     gameUrl(id)  { return 'game.html?u=' + encodeURIComponent(id); },
@@ -31,7 +44,7 @@ const VipUsers = {
         let id = null;
         try { id = new URLSearchParams(location.search).get('u'); } catch (e) {}
         if (!id && typeof VipSession !== 'undefined') id = VipSession.getUserId();
-        if (!id || !VIP_USERS[id]) { location.replace('index.html'); return null; }
+        if (!id || !this.get(id)) { location.replace('index.html'); return null; }
         return id;
     },
 };

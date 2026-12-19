@@ -58,6 +58,16 @@
         .poll-status { margin-top: 12px; padding: 12px; background: #eaf6fd; border-radius: 10px; text-align: center; display: none; }
         .poll-status .countdown { font-size: 1.5rem; font-weight: bold; color: #2980b9; }
         .poll-status .poll-msg { font-size: 0.85rem; color: #7f8c8d; margin-top: 4px; }
+        .more { display: flex; gap: 10px; margin-top: 18px; }
+        .more button { flex: 1; padding: 12px; border: 2px dashed #f9e79f; background: #fffdf5; border-radius: 14px; font-size: 0.95rem; color: var(--primary-color); cursor: pointer; }
+        .more button:hover { border-color: var(--gold); }
+        .modal input + input { margin-top: 10px; }
+        .modal label { display: block; text-align: left; font-size: 0.85rem; color: #7f8c8d; margin: 12px 0 4px; }
+        .avatar-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+        .avatar-grid span { font-size: 1.5rem; padding: 4px 0; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+        .avatar-grid span.sel { border-color: var(--gold); background: #fef9e7; }
+        #regModal .modal { max-height: 92vh; overflow-y: auto; }
+        .reg-done { color: #27ae60; line-height: 1.7; }
     </style>
 </head>
 <body>
@@ -69,6 +79,11 @@
             <!-- filled from users.js -->
         </div>
 
+        <div class="more">
+            <button onclick="showLogin(null)">🔑 用户名登录</button>
+            <button onclick="showRegister()">✍️ 申请注册</button>
+        </div>
+
         <a href="../index.html" class="back">← 返回主页</a>
     </div>
 
@@ -77,6 +92,7 @@
             <div class="modal-avatar" id="modalAvatar"></div>
             <h2 id="modalName"></h2>
             <p class="hint">选择登录方式</p>
+            <input type="text" id="usernameInput" placeholder="用户名" autocapitalize="off" autocomplete="username" style="display:none;margin-bottom:10px">
             <input type="password" id="passwordInput" placeholder="输入密码" onkeydown="if(event.key==='Enter')doLogin()">
             <div class="error" id="errorMsg">密码错误，请重试</div>
             <div class="modal-buttons">
@@ -93,7 +109,35 @@
         </div>
     </div>
 
-    <script src="users.js?v=1"></script>
+    <div class="modal-overlay" id="regModal">
+        <div class="modal">
+            <div class="modal-avatar" id="regAvatarShow">🐼</div>
+            <h2>申请注册</h2>
+            <div id="regForm">
+                <p class="hint">提交后需要管理员批准，30 天内有效</p>
+                <label>用户名（登录时用）</label>
+                <input type="text" id="regId" placeholder="小写字母开头，可用字母、数字、_" autocapitalize="off" autocomplete="username" maxlength="16">
+                <label>显示的名字</label>
+                <input type="text" id="regName" maxlength="16">
+                <label>密码（至少 4 位）</label>
+                <input type="password" id="regPw" autocomplete="new-password">
+                <input type="password" id="regPw2" placeholder="再输入一次密码" autocomplete="new-password">
+                <label>选一个头像</label>
+                <div class="avatar-grid" id="regAvatars"></div>
+                <div class="error" id="regError"></div>
+                <div class="modal-buttons">
+                    <button class="btn-cancel" onclick="hideRegister()">取消</button>
+                    <button class="btn-login" id="regBtn" onclick="doRegister()">提交申请</button>
+                </div>
+            </div>
+            <div id="regDone" style="display:none">
+                <p class="reg-done">✅ 申请已提交！<br>管理员会在 30 天内审批。<br>批准后，点「🔑 用户名登录」，<br>用你的用户名和密码登录。</p>
+                <div class="modal-buttons"><button class="btn-login" onclick="hideRegister()">好的</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="users.js?v=2"></script>
     <script>
         const API = '';
         const users = {};
@@ -126,9 +170,12 @@
 
         function showLogin(uid) {
             currentUser = uid;
-            const u = users[uid];
+            const u = uid ? users[uid] : { avatar: '👤', name: '用户名登录' };
             document.getElementById('modalAvatar').textContent = u.avatar;
             document.getElementById('modalName').textContent = u.name;
+            const nameEl = document.getElementById('usernameInput');
+            nameEl.style.display = uid ? 'none' : 'block';
+            nameEl.value = '';
             document.getElementById('passwordInput').value = '';
             document.getElementById('errorMsg').style.display = 'none';
             document.getElementById('infoMsg').style.display = 'none';
@@ -138,7 +185,7 @@
             document.getElementById('callBtn').textContent = '📞 呼叫管理员登录';
             document.getElementById('pollStatus').style.display = 'none';
             document.getElementById('loginModal').classList.add('active');
-            setTimeout(() => document.getElementById('passwordInput').focus(), 100);
+            setTimeout(() => document.getElementById(uid ? 'passwordInput' : 'usernameInput').focus(), 100);
         }
 
         function hideLogin() {
@@ -148,9 +195,30 @@
             if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
         }
 
+        // The user being logged in: a card that was clicked, or the typed user name.
+        function loginId() {
+            return currentUser || document.getElementById('usernameInput').value.trim().toLowerCase();
+        }
+
+        // Save the session, then go to the user's home page. Self-registered
+        // members are not in users.js, so their profile is fetched first.
+        async function finishLogin(token, userId, name, role, avatar) {
+            if (!role && !VIP_USERS[userId]) {
+                try {
+                    const p = await fetch((API || window.location.origin) + '/api/auth/profile', { headers: { 'Authorization': 'Bearer ' + token } }).then(r => r.json());
+                    role = p.role; avatar = p.avatar; name = p.name || name;
+                } catch (e) {}
+            }
+            try {
+                sessionStorage.setItem('vip_session', JSON.stringify({ token, userId, name, role: role || null, avatar: avatar || null }));
+            } catch(e) {}
+            window.location.href = VipUsers.homeUrl(userId);
+        }
+
         async function doLogin() {
             const pw = document.getElementById('passwordInput').value;
-            if (!pw) return;
+            const uid = loginId();
+            if (!pw || !uid) return;
 
             const btn = document.getElementById('loginBtn');
             const errEl = document.getElementById('errorMsg');
@@ -165,7 +233,7 @@
                 const resp = await fetch(loginUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userId: currentUser, password: pw }),
+                    body: JSON.stringify({ userId: uid, password: pw }),
                     signal: ctrl.signal,
                 });
                 clearTimeout(timer);
@@ -179,16 +247,11 @@
                 }
 
                 if (data.ok && data.token) {
-                    try {
-                        sessionStorage.setItem('vip_session', JSON.stringify({
-                            token: data.token,
-                            userId: data.userId,
-                            name: data.name,
-                        }));
-                    } catch(e) {}
-                    window.location.href = users[currentUser].page;
+                    await finishLogin(data.token, data.userId, data.name, data.role, data.avatar);
                 } else {
-                    errEl.textContent = data.error === 'invalid credentials' ? '密码错误，请重试' : ('登录失败: ' + (data.error || resp.status));
+                    errEl.textContent = data.error === 'invalid credentials'
+                        ? (currentUser ? '密码错误，请重试' : await badLoginText(uid))
+                        : ('登录失败: ' + (data.error || resp.status));
                     errEl.style.display = 'block';
                     document.getElementById('passwordInput').value = '';
                     document.getElementById('passwordInput').focus();
@@ -222,14 +285,14 @@
                 const resp = await fetch(requestUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userId: currentUser }),
+                    body: JSON.stringify({ userId: loginId() }),
                     signal: ctrl.signal,
                 });
                 clearTimeout(timer);
                 const data = await resp.json();
 
                 if (!data.ok || !data.token) {
-                    errEl.textContent = data.error || '请求失败';
+                    errEl.textContent = data.error === 'invalid user' ? '没有这个用户名' : (data.error || '请求失败');
                     errEl.style.display = 'block';
                     callBtn.disabled = false;
                     callBtn.textContent = '📞 呼叫管理员登录';
@@ -264,14 +327,7 @@
                         if (pd.status === 'approved' && pd.sessionToken) {
                             clearInterval(pollInterval); pollInterval = null;
                             clearInterval(countdownInterval); countdownInterval = null;
-                            try {
-                                sessionStorage.setItem('vip_session', JSON.stringify({
-                                    token: pd.sessionToken,
-                                    userId: pd.userId,
-                                    name: pd.name,
-                                }));
-                            } catch(e) {}
-                            window.location.href = users[currentUser].page;
+                            await finishLogin(pd.sessionToken, pd.userId, pd.name);
                         } else if (pd.status === 'rejected') {
                             clearInterval(pollInterval); pollInterval = null;
                             clearInterval(countdownInterval); countdownInterval = null;
@@ -303,6 +359,81 @@
         document.getElementById('loginModal').addEventListener('click', function(e) {
             if (e.target === this) hideLogin();
         });
+
+        // Typed user name + wrong password: say whether the account is still waiting for approval.
+        async function badLoginText(uid) {
+            try {
+                const r = await fetch((API || window.location.origin) + '/api/auth/register-status?u=' + encodeURIComponent(uid)).then(r => r.json());
+                if (r.status === 'pending') return '你的注册申请还在等待管理员批准';
+                if (r.status === 'free') return '没有这个用户名';
+            } catch (e) {}
+            return '用户名或密码错误，请重试';
+        }
+
+        const REG_AVATARS = ['🐼','🐯','🦁','🐻','🐨','🦊','🐰','🐸','🐶','🐱','🦄','🐲','🐧','🐬','🦖','🐢','🦋','🐝','🐙','🦜','🌻','🌈','⭐','🍀','🤖','👽','🚀','⚽','🎸','🎨','📚','🍉'];
+        let regAvatar = REG_AVATARS[0];
+        (function buildRegAvatars() {
+            const box = document.getElementById('regAvatars');
+            REG_AVATARS.forEach(a => {
+                const el = document.createElement('span');
+                el.textContent = a;
+                if (a === regAvatar) el.className = 'sel';
+                el.onclick = () => {
+                    regAvatar = a;
+                    box.querySelectorAll('span').forEach(x => x.className = x === el ? 'sel' : '');
+                    document.getElementById('regAvatarShow').textContent = a;
+                };
+                box.appendChild(el);
+            });
+        })();
+
+        function showRegister() {
+            ['regId','regName','regPw','regPw2'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('regError').style.display = 'none';
+            document.getElementById('regForm').style.display = 'block';
+            document.getElementById('regDone').style.display = 'none';
+            document.getElementById('regBtn').disabled = false;
+            document.getElementById('regBtn').textContent = '提交申请';
+            document.getElementById('regModal').classList.add('active');
+            setTimeout(() => document.getElementById('regId').focus(), 100);
+        }
+        function hideRegister() { document.getElementById('regModal').classList.remove('active'); }
+
+        async function doRegister() {
+            const userId = document.getElementById('regId').value.trim().toLowerCase();
+            const name = document.getElementById('regName').value.trim();
+            const pw = document.getElementById('regPw').value, pw2 = document.getElementById('regPw2').value;
+            const errEl = document.getElementById('regError'), btn = document.getElementById('regBtn');
+            const fail = t => { errEl.textContent = t; errEl.style.display = 'block'; };
+            errEl.style.display = 'none';
+            if (!/^[a-z][a-z0-9_]{2,15}$/.test(userId)) return fail('用户名要以小写字母开头，只用字母、数字、下划线，3～16 位');
+            if (!name) return fail('请填写显示的名字');
+            if (/[<>]/.test(name)) return fail('名字里不能有 < 或 >');
+            if (pw.length < 4) return fail('密码至少 4 位');
+            if (pw !== pw2) return fail('两次输入的密码不一样');
+            btn.disabled = true; btn.textContent = '提交中...';
+            try {
+                const resp = await fetch((API || window.location.origin) + '/api/auth/register', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, name, password: pw, avatar: regAvatar }),
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (data.ok) {
+                    document.getElementById('regForm').style.display = 'none';
+                    document.getElementById('regDone').style.display = 'block';
+                    return;
+                }
+                fail({ 'taken': '这个用户名已经有人用了，换一个吧',
+                       'bad userId': '这个用户名不能用，换一个吧',
+                       'pending': '这个用户名已经提交过申请，正在等待批准',
+                       'too many': '今天提交的申请太多了，明天再试',
+                       'bad avatar': '请选一个头像' }[data.error] || ('提交失败: ' + (data.error || resp.status)));
+            } catch (e) {
+                fail('网络错误，请重试');
+            }
+            btn.disabled = false; btn.textContent = '提交申请';
+        }
+        document.getElementById('regModal').addEventListener('click', function(e) { if (e.target === this) hideRegister(); });
 
         function loadAvatars() {
             const uids = VipUsers.ids();
