@@ -19,22 +19,25 @@
   body { background: var(--bg); color: var(--ink);
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
     display: flex; justify-content: center; user-select: none; -webkit-user-select: none; }
-  .wrap { width: 100%; max-width: 520px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .wrap { width: 100%; max-width: 640px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   h1 { font-size: 22px; margin: 4px 0 0; }
   .sub { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.6; }
   .bar { display: flex; justify-content: space-between; background: var(--card); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
   .bar b { font-size: 18px; }
   .hearts { letter-spacing: 2px; }
-  .board { position: relative; background: var(--card); border-radius: 14px; padding: 10px; aspect-ratio: 1 / 1;
-    display: grid; gap: 6px; }
-  .cell { border-radius: 8px; background: var(--cell); display: flex; align-items: center; justify-content: center;
-    font-weight: 700; font-size: clamp(18px, 6vw, 30px); color: #fff; transition: background .12s, transform .08s; }
-  .cell.tile { background: var(--tile); cursor: pointer; }
-  .cell.tile.hidden { color: transparent; background: var(--tile-hidden); }
-  .cell.tile:active { transform: scale(.94); }
-  .cell.done { background: var(--ok); color: #fff; }
-  .cell.wrong { background: var(--bad); color: #fff; }
-  .cell.reveal { color: rgba(255,255,255,.85); }
+  .board { position: relative; background: var(--card); border-radius: 14px; padding: 14px; aspect-ratio: 1 / 1;
+    width: min(100%, calc(100vh - 210px), calc(100dvh - 210px)); min-width: min(100%, 300px); margin: 0 auto;
+    display: grid; gap: 4px; }
+  .cell { display: flex; align-items: center; justify-content: center; }
+  .cell .sq { width: 72%; height: 72%; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: clamp(16px, 5vw, 28px); color: #fff; transition: background .12s, transform .08s; }
+  .cell.tile { cursor: pointer; }
+  .cell.tile .sq { background: var(--tile); }
+  .cell.tile.hidden .sq { color: transparent; background: var(--tile-hidden); }
+  .cell.tile.picked .sq { background: #8a7fd6; color: transparent; transform: scale(.88); }
+  .cell.tile.done .sq { background: var(--ok); color: #fff; transform: none; }
+  .cell.tile.wrong .sq { background: var(--bad); color: #fff; transform: none; }
+  .cell.tile:active .sq { transform: scale(.92); }
   .msg { min-height: 26px; text-align: center; font-size: 17px; font-weight: 600; }
   .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
   button.main { appearance: none; border: 0; border-radius: 12px; background: var(--accent); color: #fff;
@@ -55,7 +58,7 @@
 <div class="wrap">
   <div>
     <h1>🟦 方块顺序记忆</h1>
-    <p class="sub">记住每个方块上的数字，数字消失后按 1、2、3… 的顺序点方块。</p>
+    <p class="sub">记住每个方块上的数字，数字消失后按 1、2、3… 的顺序把方块全部点完，点完再告诉你对不对。</p>
   </div>
   <div class="bar">
     <span>当前 <b id="level">4</b> 个</span>
@@ -121,7 +124,7 @@
       if (chosen[i]) {
         c.className += ' tile';
         c.dataset.n = chosen[i];
-        c.textContent = chosen[i];
+        c.innerHTML = '<span class="sq">' + chosen[i] + '</span>';
         c.addEventListener('pointerdown', onTap);
       }
       boardEl.insertBefore(c, overlay);
@@ -142,31 +145,34 @@
     tiles.forEach(function (c) { c.classList.add('hidden'); });
     phase = 'input';
     readyBtn.classList.add('hide');
-    setMsg('按顺序点击：从 1 开始');
+    setMsg('按顺序点完全部 ' + level + ' 个方块');
   }
 
   function onTap(e) {
     e.preventDefault();
     var c = e.currentTarget;
     if (phase === 'show' && c.dataset.n === '1') hideNumbers(); // 点 1 直接开始作答
-    if (phase !== 'input' || c.classList.contains('done')) return;
-    var n = parseInt(c.dataset.n, 10);
-    if (n === next) {
-      c.classList.remove('hidden'); c.classList.add('done');
-      next++;
-      if (next > level) roundEnd(true);
-    } else {
-      c.classList.add('wrong');
-      roundEnd(false);
-    }
+    if (phase !== 'input' || c.dataset.pick) return; // 已点过的不能重复点
+    c.dataset.pick = next;
+    c.classList.add('picked');
+    next++;
+    if (next > level) { phase = 'wait'; setTimeout(judge, 250); } // 全部点完再判对错
+    else setMsg('已点 ' + (next - 1) + ' / ' + level);
+  }
+
+  function judge() {
+    var ok = true;
+    tiles.forEach(function (c) {
+      var right = c.dataset.pick === c.dataset.n;
+      if (!right) ok = false;
+      c.classList.remove('hidden', 'picked');
+      c.classList.add(right ? 'done' : 'wrong');
+    });
+    roundEnd(ok);
   }
 
   function roundEnd(ok) {
     phase = 'wait';
-    tiles.forEach(function (c) {
-      if (!c.classList.contains('done') && !c.classList.contains('wrong')) { c.classList.remove('hidden'); c.classList.add('reveal'); }
-      if (c.classList.contains('wrong')) c.textContent = c.dataset.n;
-    });
     if (ok) {
       maxPassed = Math.max(maxPassed, level);
       if (maxPassed > best) { best = maxPassed; saveBest(best); bestEl.textContent = best; }
@@ -174,12 +180,12 @@
       level++;
     } else {
       lives--;
-      if (lives <= 0) { renderStatus(); setMsg('✗ 顺序错了', 'bad'); setTimeout(gameOver, 1400); return; }
+      if (lives <= 0) { renderStatus(); setMsg('✗ 顺序错了（红色是点错的）', 'bad'); setTimeout(gameOver, 2600); return; }
       level = Math.max(START - 1, level - 1);
-      setMsg('✗ 顺序错了，下一轮 ' + level + ' 个', 'bad');
+      setMsg('✗ 顺序错了（红色是点错的，数字是正确顺序），下一轮 ' + level + ' 个', 'bad');
     }
     renderStatus();
-    setTimeout(buildRound, 1400);
+    setTimeout(buildRound, ok ? 1400 : 2600);
   }
 
   function gameOver() {
