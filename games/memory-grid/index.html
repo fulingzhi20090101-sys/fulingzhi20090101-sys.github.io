@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>方块顺序记忆</title>
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #ffffff; --ink: #2a2a2a; --muted: #77736b;
+    --accent: #3b6fd8; --tile: #3b6fd8; --tile-hidden: #2f4f8f;
+    --ok: #2e9d5b; --bad: #d9473b; --cell: #e6e2d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17181b; --card: #22242a; --ink: #ecebe7; --muted: #a09d96;
+      --accent: #6d97f0; --tile: #4f7fe0; --tile-hidden: #3a5fa8; --cell: #2c2f36; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    display: flex; justify-content: center; user-select: none; -webkit-user-select: none; }
+  .wrap { width: 100%; max-width: 520px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 22px; margin: 4px 0 0; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; line-height: 1.6; }
+  .bar { display: flex; justify-content: space-between; background: var(--card); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+  .bar b { font-size: 18px; }
+  .hearts { letter-spacing: 2px; }
+  .board { position: relative; background: var(--card); border-radius: 14px; padding: 10px; aspect-ratio: 1 / 1;
+    display: grid; gap: 6px; }
+  .cell { border-radius: 8px; background: var(--cell); display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: clamp(18px, 6vw, 30px); color: #fff; transition: background .12s, transform .08s; }
+  .cell.tile { background: var(--tile); cursor: pointer; }
+  .cell.tile.hidden { color: transparent; background: var(--tile-hidden); }
+  .cell.tile:active { transform: scale(.94); }
+  .cell.done { background: var(--ok); color: #fff; }
+  .cell.wrong { background: var(--bad); color: #fff; }
+  .cell.reveal { color: rgba(255,255,255,.85); }
+  .msg { min-height: 26px; text-align: center; font-size: 17px; font-weight: 600; }
+  .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  button.main { appearance: none; border: 0; border-radius: 12px; background: var(--accent); color: #fff;
+    font-size: 18px; font-weight: 600; padding: 14px; width: 100%; cursor: pointer; }
+  button.main:disabled { opacity: .4; }
+  button.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+  .overlay { position: absolute; inset: 0; border-radius: 14px; background: color-mix(in srgb, var(--card) 94%, transparent);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  .overlay h2 { margin: 0; font-size: 22px; }
+  .overlay .big { font-size: 52px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .overlay p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 15px; }
+  .overlay button { max-width: 240px; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<a href="/games/" style="position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:9999;font:14px -apple-system,'PingFang SC',sans-serif;color:#7f8c8d;text-decoration:none;background:rgba(255,255,255,.85);border-radius:999px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.1)">← 小测试</a>
+<div class="wrap">
+  <div>
+    <h1>🟦 方块顺序记忆</h1>
+    <p class="sub">记住每个方块上的数字，数字消失后按 1、2、3… 的顺序点方块。</p>
+  </div>
+  <div class="bar">
+    <span>当前 <b id="level">4</b> 个</span>
+    <span>最高 <b id="best">0</b></span>
+    <span class="hearts" id="lives">❤️❤️❤️</span>
+  </div>
+  <div class="board" id="board">
+    <div class="overlay" id="overlay">
+      <h2>准备好了吗？</h2>
+      <p>从 4 个方块开始。<br>答对加 1 个，答错减 1 个。<br>累计错 3 次结束。</p>
+      <p id="record"></p>
+      <button class="main" id="start">开始</button>
+    </div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <button class="main ghost hide" id="ready">记住了，开始点</button>
+</div>
+<script>
+(function () {
+  var START = 4, MAX_LIVES = 3, KEY = 'xlt-memory-grid-best';
+  var boardEl = document.getElementById('board');
+  var overlay = document.getElementById('overlay');
+  var levelEl = document.getElementById('level');
+  var bestEl = document.getElementById('best');
+  var livesEl = document.getElementById('lives');
+  var msgEl = document.getElementById('msg');
+  var readyBtn = document.getElementById('ready');
+  var recordEl = document.getElementById('record');
+
+  var level, lives, maxPassed, next, tiles, phase, hideTimer, cells = [];
+
+  function loadBest() { try { return parseInt(localStorage.getItem(KEY), 10) || 0; } catch (e) { return 0; } }
+  function saveBest(v) { try { localStorage.setItem(KEY, String(v)); } catch (e) {} }
+  var best = loadBest();
+  bestEl.textContent = best;
+  if (best) recordEl.textContent = '你的最好成绩：' + best + ' 个';
+
+  function gridSize(n) { return n <= 9 ? 5 : n <= 14 ? 6 : 7; }
+
+  function renderStatus() {
+    levelEl.textContent = level;
+    var h = '';
+    for (var i = 0; i < MAX_LIVES; i++) h += i < lives ? '❤️' : '🤍';
+    livesEl.textContent = h;
+  }
+
+  function setMsg(t, cls) { msgEl.textContent = t; msgEl.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+  function buildRound() {
+    cells.forEach(function (c) { c.remove(); });
+    cells = [];
+    var size = gridSize(level);
+    boardEl.style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
+    boardEl.style.gridTemplateRows = 'repeat(' + size + ', 1fr)';
+    var total = size * size, idx = [];
+    for (var i = 0; i < total; i++) idx.push(i);
+    for (i = total - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+    var chosen = {};
+    for (i = 0; i < level; i++) chosen[idx[i]] = i + 1;
+    for (i = 0; i < total; i++) {
+      var c = document.createElement('div');
+      c.className = 'cell';
+      if (chosen[i]) {
+        c.className += ' tile';
+        c.dataset.n = chosen[i];
+        c.textContent = chosen[i];
+        c.addEventListener('pointerdown', onTap);
+      }
+      boardEl.insertBefore(c, overlay);
+      cells.push(c);
+    }
+    tiles = cells.filter(function (c) { return c.dataset.n; });
+    next = 1;
+    phase = 'show';
+    setMsg('记住数字的位置…');
+    readyBtn.classList.remove('hide');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideNumbers, 1000 + level * 500);
+  }
+
+  function hideNumbers() {
+    if (phase !== 'show') return;
+    clearTimeout(hideTimer);
+    tiles.forEach(function (c) { c.classList.add('hidden'); });
+    phase = 'input';
+    readyBtn.classList.add('hide');
+    setMsg('按顺序点击：从 1 开始');
+  }
+
+  function onTap(e) {
+    e.preventDefault();
+    var c = e.currentTarget;
+    if (phase === 'show' && c.dataset.n === '1') hideNumbers(); // 点 1 直接开始作答
+    if (phase !== 'input' || c.classList.contains('done')) return;
+    var n = parseInt(c.dataset.n, 10);
+    if (n === next) {
+      c.classList.remove('hidden'); c.classList.add('done');
+      next++;
+      if (next > level) roundEnd(true);
+    } else {
+      c.classList.add('wrong');
+      roundEnd(false);
+    }
+  }
+
+  function roundEnd(ok) {
+    phase = 'wait';
+    tiles.forEach(function (c) {
+      if (!c.classList.contains('done') && !c.classList.contains('wrong')) { c.classList.remove('hidden'); c.classList.add('reveal'); }
+      if (c.classList.contains('wrong')) c.textContent = c.dataset.n;
+    });
+    if (ok) {
+      maxPassed = Math.max(maxPassed, level);
+      if (maxPassed > best) { best = maxPassed; saveBest(best); bestEl.textContent = best; }
+      setMsg('✓ 答对了！下一轮 ' + (level + 1) + ' 个', 'ok');
+      level++;
+    } else {
+      lives--;
+      if (lives <= 0) { renderStatus(); setMsg('✗ 顺序错了', 'bad'); setTimeout(gameOver, 1400); return; }
+      level = Math.max(START - 1, level - 1);
+      setMsg('✗ 顺序错了，下一轮 ' + level + ' 个', 'bad');
+    }
+    renderStatus();
+    setTimeout(buildRound, 1400);
+  }
+
+  function gameOver() {
+    phase = 'over';
+    setMsg('');
+    overlay.innerHTML = '<h2>测试结束</h2><div class="big">' + maxPassed + '</div>' +
+      '<p>你最多记住了 ' + maxPassed + ' 个方块的顺序<br>最好成绩：' + best + ' 个</p>' +
+      '<p style="font-size:13px">参考：多数成年人在 5～7 个左右</p>' +
+      '<button class="main" id="again">再来一次</button>';
+    overlay.classList.remove('hide');
+    document.getElementById('again').addEventListener('click', start);
+  }
+
+  function start() {
+    level = START; lives = MAX_LIVES; maxPassed = 0;
+    overlay.classList.add('hide');
+    renderStatus();
+    buildRound();
+  }
+
+  document.getElementById('start').addEventListener('click', start);
+  readyBtn.addEventListener('click', hideNumbers);
+})();
+</script>
+</body>
+</html>
