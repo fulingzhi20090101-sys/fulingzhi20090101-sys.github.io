@@ -34,6 +34,7 @@
     const API = '/api/inbox';
     const $ = id => document.getElementById(id);
     let key = localStorage.getItem('yizhan_admin') || '';
+    const gone = new Set();   // just deleted: the server's list can lag ~1 minute
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
     const when = iso => new Date(iso).toLocaleString('zh-CN', { hour12: false });
@@ -47,6 +48,7 @@
         const r = await call('/list');
         if (r.status === 401) { localStorage.removeItem('yizhan_admin'); $('main').hidden = true; $('login').hidden = false; $('lmsg').className = 'msg err'; $('lmsg').textContent = '口令不对。'; return; }
         const d = await r.json();
+        d.items = d.items.filter(i => !gone.has(i.id));
         localStorage.setItem('yizhan_admin', key);
         $('login').hidden = true; $('main').hidden = false;
         $('count').textContent = '共 ' + d.items.length + ' 条';
@@ -67,7 +69,11 @@
         const box = b.closest('.item'), id = box.dataset.id, act = b.dataset.act;
         if (act === 'del') {
             if (!confirm('确定删除这一条？删除后找不回来。')) return;
-            await call('/item/' + id, { method: 'DELETE' }); return load();
+            const r = await call('/item/' + id, { method: 'DELETE' });
+            if (!r.ok) return alert('删除失败');
+            gone.add(id); box.remove();
+            $('count').textContent = '共 ' + document.querySelectorAll('.item').length + ' 条';
+            return;
         }
         if (act === 'file') {
             const r = await call('/file/' + id); if (!r.ok) return alert('下载失败');
