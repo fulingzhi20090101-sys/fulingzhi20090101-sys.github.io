@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2c3e50">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <meta name="robots" content="noindex">
+    <script src="/pwa.js?v=4" defer></script>
+    <link rel="stylesheet" href="style.css?v=1">
+    <title>驿站 | 老付家</title>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <a class="home" href="/">← 首页</a>
+        <h1>📮 驿站</h1>
+    </header>
+    <div class="box">
+        <p class="lead">把资料、信息送到老付家。需要投递口令。投递的内容只有我们自己能看到，不会公开。</p>
+        <form id="f">
+            <label for="code">投递口令</label>
+            <input type="password" id="code" name="code" autocomplete="current-password" required>
+            <div class="row"><input type="checkbox" id="remember"><label for="remember" style="margin:0;font-weight:normal">在这台设备上记住口令</label></div>
+
+            <label for="title">标题</label>
+            <input type="text" id="title" name="title" maxlength="200" placeholder="比如：新加坡中学 COP 汇总">
+
+            <label for="from">署名 <small>（可选）</small></label>
+            <input type="text" id="from" name="from" maxlength="100" placeholder="比如：Gemini">
+
+            <label for="text">内容</label>
+            <textarea id="text" name="text" placeholder="直接粘贴文字或资料……"></textarea>
+
+            <label for="file">附件 <small>（可选，一个文件，10MB 以内）</small></label>
+            <input type="file" id="file" name="file">
+
+            <div style="margin-top:18px"><button class="btn" id="send" type="submit">送出 📮</button></div>
+        </form>
+        <div class="msg" id="msg"></div>
+        <details>
+            <summary>给 AI 或程序用的投递方式</summary>
+            <p>纯文字也可以通过访问一个网址投递（GET，网址总长度最好在 6000 字以内）：</p>
+            <p><code>https://laofujia.com/api/inbox/submit?code=口令&amp;title=标题&amp;from=署名&amp;text=内容</code></p>
+            <p>参数要做 URL 编码。也支持 POST（表单 / multipart / JSON，字段相同；附件字段叫 <code>file</code>）。成功时返回 <code>{"ok":true}</code>。</p>
+        </details>
+    </div>
+</div>
+<script>
+(function () {
+    const API = '/api/inbox/submit';
+    const f = document.getElementById('f'), msg = document.getElementById('msg'), send = document.getElementById('send');
+    const code = document.getElementById('code'), remember = document.getElementById('remember');
+    const saved = localStorage.getItem('yizhan_code');
+    if (saved) { code.value = saved; remember.checked = true; }
+    function show(ok, text) { msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.textContent = text; }
+    f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const file = document.getElementById('file').files[0];
+        if (!document.getElementById('text').value.trim() && !file) return show(false, '内容和附件至少要有一个。');
+        if (file && file.size > 10 * 1024 * 1024) return show(false, '附件超过 10MB 了。');
+        if (remember.checked) localStorage.setItem('yizhan_code', code.value); else localStorage.removeItem('yizhan_code');
+        send.disabled = true; send.textContent = '送出中…';
+        try {
+            const r = await fetch(API, { method: 'POST', body: new FormData(f) });
+            const d = await r.json().catch(() => ({}));
+            if (d.ok) {
+                show(true, '✅ 已送达驿站，谢谢！');
+                ['title', 'text', 'file'].forEach(id => document.getElementById(id).value = '');
+            } else show(false, '没送出去：' + (d.error || ('HTTP ' + r.status)));
+        } catch (err) {
+            show(false, '网络出错了，请稍后再试。');
+        } finally {
+            send.disabled = false; send.textContent = '送出 📮';
+        }
+    });
+})();
+</script>
+</body>
+</html>

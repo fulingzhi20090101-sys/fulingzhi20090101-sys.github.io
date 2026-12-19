@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2c3e50">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="style.css?v=1">
+    <title>驿站后台 | 老付家</title>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <a class="home" href="./">← 驿站</a>
+        <h1>📬 驿站后台</h1>
+    </header>
+    <div class="box" id="login">
+        <label for="key">管理口令</label>
+        <input type="password" id="key" autocomplete="current-password">
+        <div style="margin-top:14px"><button class="btn" id="go">进入</button></div>
+        <div class="msg" id="lmsg"></div>
+    </div>
+    <div class="box" id="main" hidden>
+        <div class="row" style="margin:0 0 6px;justify-content:space-between">
+            <span id="count"></span>
+            <span><button class="btn ghost" id="reload">刷新</button> <button class="btn ghost" id="logout">退出</button></span>
+        </div>
+        <div id="list"></div>
+    </div>
+</div>
+<script>
+(function () {
+    const API = '/api/inbox';
+    const $ = id => document.getElementById(id);
+    let key = localStorage.getItem('yizhan_admin') || '';
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+    const when = iso => new Date(iso).toLocaleString('zh-CN', { hour12: false });
+    const call = (path, opt = {}) => fetch(API + path, { ...opt, headers: { 'X-Admin-Key': key, ...(opt.headers || {}) } });
+
+    function saveBlob(blob, name) {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    async function load() {
+        const r = await call('/list');
+        if (r.status === 401) { localStorage.removeItem('yizhan_admin'); $('main').hidden = true; $('login').hidden = false; $('lmsg').className = 'msg err'; $('lmsg').textContent = '口令不对。'; return; }
+        const d = await r.json();
+        localStorage.setItem('yizhan_admin', key);
+        $('login').hidden = true; $('main').hidden = false;
+        $('count').textContent = '共 ' + d.items.length + ' 条';
+        $('list').innerHTML = d.items.length ? d.items.map(i => `
+            <div class="item" data-id="${esc(i.id)}">
+                <div class="title">${esc(i.title)}</div>
+                <div class="meta">${esc(when(i.created))}${i.from ? ' · ' + esc(i.from) : ''} · ${i.chars} 字${i.file ? ' · 📎 ' + esc(i.file.name) + '（' + size(i.file.size) + '）' : ''}</div>
+                <div class="acts">
+                    <button class="btn ghost" data-act="view">查看</button>
+                    <button class="btn ghost" data-act="txt">下载文字</button>
+                    ${i.file ? '<button class="btn ghost" data-act="file">下载附件</button>' : ''}
+                    <button class="btn danger" data-act="del">删除</button>
+                </div>
+            </div>`).join('') : '<p class="lead">驿站里还没有东西。</p>';
+    }
+    $('list').addEventListener('click', async (e) => {
+        const b = e.target.closest('button[data-act]'); if (!b) return;
+        const box = b.closest('.item'), id = box.dataset.id, act = b.dataset.act;
+        if (act === 'del') {
+            if (!confirm('确定删除这一条？删除后找不回来。')) return;
+            await call('/item/' + id, { method: 'DELETE' }); return load();
+        }
+        if (act === 'file') {
+            const r = await call('/file/' + id); if (!r.ok) return alert('下载失败');
+            const cd = r.headers.get('Content-Disposition') || '';
+            const m = cd.match(/filename\*=UTF-8''([^;]+)/);
+            return saveBlob(await r.blob(), m ? decodeURIComponent(m[1]) : 'file');
+        }
+        const it = await (await call('/item/' + id)).json();
+        if (act === 'txt') {
+            const md = '# ' + it.title + '\n\n' + '- 时间：' + when(it.created) + '\n' + (it.from ? '- 署名：' + it.from + '\n' : '') + '\n' + (it.text || '') + '\n';
+            return saveBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), (it.title || 'yizhan').replace(/[\\/:*?"<>|]/g, '_').slice(0, 60) + '.md');
+        }
+        let pre = box.querySelector('pre');
+        if (pre) return pre.remove();
+        pre = document.createElement('pre'); pre.textContent = it.text || '（没有文字内容）'; box.appendChild(pre);
+    });
+    $('go').onclick = () => { key = $('key').value.trim(); if (key) load(); };
+    $('key').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+    $('reload').onclick = load;
+    $('logout').onclick = () => { localStorage.removeItem('yizhan_admin'); key = ''; location.reload(); };
+    if (key) load();
+})();
+</script>
+</body>
+</html>
