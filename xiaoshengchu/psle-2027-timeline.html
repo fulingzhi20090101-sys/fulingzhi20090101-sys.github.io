@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2c3e50">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+    <script src="/pwa.js?v=4" defer></script>
+    <title>2027 小六全年时间表 | 老付家</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e67e22; --bg: #f8f9fa; --muted: #7f8c8d; --line: #ecf0f1; }
+        * { box-sizing: border-box; }
+        body { font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--primary); margin: 0; line-height: 1.7; }
+        .wrap { max-width: 860px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+        header { display: flex; align-items: center; gap: 12px; margin: 8px 0 16px; }
+        header a.home { text-decoration: none; color: var(--muted); font-size: 15px; white-space: nowrap; }
+        header h1 { margin: 0; font-size: 1.5rem; border-bottom: 3px solid var(--accent); padding-bottom: 2px; }
+        .lead { color: var(--muted); margin: 0 0 4px; font-size: .95rem; }
+        h2.sec { font-size: 1.1rem; margin: 22px 0 8px; }
+        .list { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.05); overflow: hidden; }
+        .item { display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-top: 1px solid var(--line); text-decoration: none; color: var(--primary); }
+        .item:first-child { border-top: 0; }
+        a.item:active, a.item:hover { background: #fdf2e9; }
+        .ic { font-size: 1.8rem; flex: none; }
+        .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .title { font-size: 1.05rem; font-weight: 600; }
+        .note { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+        .locked { color: var(--muted); }
+        article { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.05); padding: 6px 18px 18px; }
+        article h1 { font-size: 1.35rem; margin: 14px 0 8px; }
+        article h2 { font-size: 1.15rem; margin: 22px 0 8px; border-left: 4px solid var(--accent); padding-left: 8px; }
+        article blockquote { margin: 10px 0; padding: 8px 12px; background: #fef9e7; border-left: 4px solid #f1c40f; border-radius: 6px; font-size: .92rem; }
+        article blockquote p { margin: 4px 0; }
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0; }
+        table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .9rem; }
+        th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+        th { background: #f4f6f7; white-space: nowrap; }
+        tr:nth-child(even) td { background: #fbfcfc; }
+        footer { color: var(--muted); font-size: .8rem; margin-top: 18px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header>
+            <a class="home" href="./">← 小升初</a>
+        </header>
+        <article>
+<h1>2027 小六全年时间表：PSLE · DSA-Sec · 中一派位</h1>
+<blockquote><p>适用于 <b>2027 年考 PSLE、2028 年升中一</b>的学生 ｜ 整理：2026-12-20</p><p>⚠️ 截至 2026-12-20，SEAB / MOE <b>还没有公布 2027 年的具体日期</b>。表中「2027 预计」是按 2026 年和 2025 年的实际日期推算的，正式公布后会更新。所有日期以 MOE / SEAB 官网为准。</p></blockquote>
+<h2>一、全年总览</h2>
+<div class="table-wrap"><table><thead><tr><th>时间（2027 预计）</th><th>事项</th><th>2026 年实际日期（参考）</th><th>说明</th></tr></thead><tbody><tr><td>1–2 月</td><td>SEAB 公布 PSLE 时间表；小学开 P6 家长说明会</td><td>2026 年时间表 2 月 13 日更新</td><td>核对 PSLE 报考科目（是否考高级母语）由小学统一报名</td></tr><tr><td>3–4 月</td><td>准备 DSA：选学校和才艺项目，整理作品集</td><td>—</td><td>很多中学 4–5 月办 DSA 说明会 / 开放日</td></tr><tr><td><b>5 月初 – 6 月初</b></td><td><b>DSA-Sec 网上报名</b>（DSA-Sec Portal，家长用 Singpass 登录，免费）</td><td>2026-05-06 11:00 → 06-02 16:30</td><td>最多选 3 个（同一学校最多 2 个项目）</td></tr><tr><td>6 月中下旬</td><td><b>美术类 DSA 交作品集</b>（各校自定）</td><td>2026 年多所学校要求 6 月 19 日前提交</td><td>一般要求近 2 年的 5–10 件作品，注明是独立完成还是老师指导</td></tr><tr><td>6 月 – 8 月</td><td><b>DSA 甄选</b>：现场绘画测试 / 能力测试 / 面试（各校自定）</td><td>6 月 – 8 月</td><td>留意学校电邮通知</td></tr><tr><td><b>8 月中</b></td><td><b>PSLE 口试</b>（英文 + 母语，两天）</td><td>2026-08-12、08-13</td><td></td></tr><tr><td><b>8 月底</b></td><td><b>DSA 结果</b>：Confirmed Offer / Waiting List / 未录取</td><td>学校须在 2026-08-28 前通知</td><td>非官方转述</td></tr><tr><td><b>9 月中</b></td><td><b>PSLE 听力</b>（母语上午 9:00，英文 11:15，同一天）</td><td>2026-09-15</td><td></td></tr><tr><td><b>9 月下旬</b></td><td><b>PSLE 笔试</b>：英文 → 数学 → 母语 → 科学 → 高级母语</td><td>2026-09-24、25、28、29、30</td><td></td></tr><tr><td>10 月中</td><td>SEAB 阅卷期，学生放假</td><td>2026-10-12 → 10-14</td><td></td></tr><tr><td><b>10 月中下旬</b></td><td><b>DSA 学校志愿提交</b>（拿到 CO / WL 才需要，最多 3 所，排序）</td><td>2026-10-19 09:00 → 10-23 16:30</td><td>⚠️ 一旦 DSA 录取，就不能再参加中一派位选校。不提交 = 退出 DSA</td></tr><tr><td>10 月底</td><td>住址有变要在这之前通知小学</td><td>2026 年 10 月底</td><td>住址影响派位时的距离计算（非官方转述）</td></tr><tr><td><b>11 月第 4 周</b></td><td><b>PSLE 放榜</b>（上午 11:00，在原小学领）+ <b>DSA 分配结果同日公布</b></td><td>2026-11-24</td><td>2025 年是 11-25</td></tr><tr><td><b>放榜当天中午 – 约 1 周后</b></td><td><b>中一选校表 S1 Option Form</b>（S1 Portal，填 6 个志愿）</td><td>2026-11-24 11:30 → 11-30 16:30</td><td>建议放 2–3 所往年分数比自己宽松的保底学校</td></tr><tr><td>放榜后的周末</td><td>中学开放日 Open House（各校自定）</td><td>—</td><td>拿到分数再去看学校</td></tr><tr><td><b>12 月第 3 周</b></td><td><b>中一派位结果</b>（上午 9:00，S1 Portal / 短信 / 小学）</td><td>2026-12-18</td><td>2025 年是 12-19</td></tr><tr><td>12 月底 – 2028 年 1 月初</td><td>到派位中学报到、买校服和书、新生活动</td><td>按学校通知</td><td>中学 1 月初开学</td></tr></tbody></table></div>
+<h2>二、考完试以后（10 月 – 12 月）还有哪些事</h2>
+<ol><li><b>10 月中下旬</b>：拿到 DSA Offer 的，决定要不要接受、怎么排志愿（最关键的决定）</li><li><b>10–11 月</b>：参考往年各校分数，初步列出选校名单（等放榜后再定）</li><li><b>11 月放榜</b>：当天就要开始填选校表，窗口只有大约 1 周</li><li><b>放榜后的周末</b>：跑开放日</li><li><b>12 月派位结果出来后</b>：报到、准备入学</li></ol>
+<h2>三、2027 正式日期什么时候公布、去哪里看</h2>
+<div class="table-wrap"><table><thead><tr><th>日期</th><th>一般什么时候公布</th><th>官方来源</th></tr></thead><tbody><tr><td>PSLE 口试 / 听力 / 笔试</td><td>上一年年底至当年 2 月</td><td>SEAB：seab.gov.sg/psle</td></tr><tr><td>DSA-Sec 报名</td><td>报名开始当天或前几天（2026 年是 5 月 5 日）</td><td>MOE：moe.gov.sg/secondary/dsa</td></tr><tr><td>放榜日期 + 选校窗口</td><td>放榜前约 1 周</td><td>MOE 新闻稿 / SEAB</td></tr><tr><td>派位结果日期</td><td>结果前约 1 周</td><td>MOE：moe.gov.sg/secondary/s1-posting</td></tr></tbody></table></div>
+<h2>来源</h2>
+<ul><li>SEAB 2026 PSLE 考试时间表（2026-02-13 版）；SEAB 考生重要日期页（2026）</li><li>MOE DSA-Sec 页面（2026）；MOE 2025、2026 年放榜和派位新闻稿</li><li>部分中学官网 DSA 页面（2026 年度）</li><li>littlebigreddot.com（<b>非官方转述</b>，标注在表中）</li></ul>
+        </article>
+        <footer>本页内容整理自公开资料，仅供参考，一切以 MOE / SEAB 官网为准。</footer>
+    </div>
+</body>
+</html>
