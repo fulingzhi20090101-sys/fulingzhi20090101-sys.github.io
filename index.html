@@ -39,6 +39,8 @@
         .info-link { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto; padding: 14px; border-radius: 14px;
             background: #eef5fb; border: 2px solid #d6e9f8; color: var(--primary-color); text-decoration: none; font-size: 1.1rem; font-weight: bold; transition: all .3s ease; }
         .info-link span { font-size: .85rem; font-weight: normal; color: #7f8c8d; }
+        .vip-entry { flex-direction: column; gap: 2px; background: linear-gradient(135deg, #fff 0%, #fef9e7 100%); border-color: #f9e79f; }
+        .vip-entry:hover { box-shadow: 0 6px 20px rgba(241,196,15,.3); border-color: var(--gold); }
         .info-link:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(52,152,219,.2); }
     </style>
 </head>
@@ -49,46 +51,19 @@
 
         <button type="button" class="install-btn" data-pwa-install>📲 安装老付家 App</button>
 
+        <div class="section-label">📖 公开内容</div>
         <a class="info-link" href="info/">📚 资料</a>
         <a class="info-link" href="yizhan/" style="margin-top:10px">📮 驿站</a>
         <a class="info-link" href="games/" style="margin-top:10px">🧠 小测试</a>
         <a class="info-link" href="xiaoshengchu/" style="margin-top:10px">🎒 小升初</a>
 
-        <div class="section-label">👑 VIP 通道</div>
-        <div class="vip-users" style="grid-template-columns: 1fr 1fr;">
-            <a href="vip/index.html#zy26" class="vip-card">
-                <div class="vip-avatar" id="avatar_zy26">🐯</div>
-                <div class="vip-name">ZY26</div>
-            </a>
-            <a href="vip/index.html#george" class="vip-card">
-                <div class="vip-avatar" id="avatar_george">🐵</div>
-                <div class="vip-name">George</div>
-            </a>
-            <a href="vip/index.html#tom" class="vip-card">
-                <div class="vip-avatar" id="avatar_tom">🐱</div>
-                <div class="vip-name">Tom</div>
-            </a>
-            <a href="vip/index.html#jerry" class="vip-card">
-                <div class="vip-avatar" id="avatar_jerry">🧑‍💻</div>
-                <div class="vip-name">Jerry</div>
-            </a>
-        </div>
+        <div class="section-label">👑 VIP 专区</div>
+        <a class="info-link vip-entry" href="vip/">👑 VIP 入口<span>选择账号，输入密码登录</span></a>
 
         <div class="footer">
             © 2026 Laofujia.com · 基于 GitHub Pages 驱动
         </div>
     </div>
 
-    <script>
-        const API = '';
-        ['zy26', 'george', 'tom', 'jerry'].forEach(uid => {
-            fetch(API + '/api/avatar/' + uid).then(r => r.json()).then(data => {
-                if (data && data.avatar) {
-                    const el = document.getElementById('avatar_' + uid);
-                    if (el) el.textContent = data.avatar;
-                }
-            }).catch(() => {});
-        });
-    </script>
 </body>
 </html>
