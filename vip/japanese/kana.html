@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五十音图 | 日语学习</title>
+<link rel="stylesheet" href="ja.css">
+<script src="../vip_common.js?v=7"></script>
+<script>(function(){var s=VipSession.get();if(!s||s.userId!=='jerry')location.replace('../index.html');})();</script>
+<script src="/pwa.js?v=4" defer></script>
+</head>
+<body>
+<div class="page">
+  <div class="top"><a href="index.html" class="back">← 日语学习</a></div>
+  <div class="card">
+    <h1>五十音图</h1>
+    <p class="sub">点一下假名可以听发音 🔊（用手机/浏览器自带的日语语音）</p>
+    <div class="seg" id="modeSeg">
+      <button data-m="both" class="on">平＋片</button>
+      <button data-m="h">平假名</button>
+      <button data-m="k">片假名</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="hideR"> 隐藏罗马音（自测用）</label>
+  </div>
+
+  <div class="card">
+    <h2>清音</h2>
+    <div class="grid5 head"><span>a</span><span>i</span><span>u</span><span>e</span><span>o</span></div>
+    <div id="seion"></div>
+  </div>
+  <div class="card">
+    <h2>浊音・半浊音</h2>
+    <p class="note">か・さ・た・は 行右上加「゛」变浊音；は 行加「゜」变半浊音（ぱ行）。</p>
+    <div id="dakuon"></div>
+  </div>
+  <div class="card">
+    <h2>拗音</h2>
+    <p class="note">い段假名（き・し・ち…）＋小写的「ゃ・ゅ・ょ」，合起来读<b>一拍</b>。</p>
+    <div class="grid3 head"><span>ya</span><span>yu</span><span>yo</span></div>
+    <div id="youon"></div>
+  </div>
+  <div class="card rules">
+    <h2>发音规则速记</h2>
+    <dl>
+      <dt>拨音 ん</dt><dd>鼻音，单独占一拍。例：ほん（hon，书）2拍</dd>
+      <dt>促音 っ</dt><dd>小写的「っ」不发音，但要停一拍。例：きって（kitte，邮票）3拍；罗马音双写后面的辅音</dd>
+      <dt>长音</dt><dd>元音拉长一拍：あ段＋あ、い段＋い、う段＋う、え段＋い/え、お段＋う/お。片假名用「ー」。例：おかあさん、せんせい、コーヒー</dd>
+      <dt>拗长音</dt><dd>拗音再拉长：きょう（kyō，今天）、しゅう</dd>
+      <dt>助词读音</dt><dd>は 作助词读 wa，へ 作助词读 e，を 读 o</dd>
+    </dl>
+  </div>
+  <p class="foot"><a href="kana_quiz.html" class="btn">去做假名练习 →</a></p>
+</div>
+<script src="kana_data.js"></script>
+<script>
+let mode='both';
+function cell(c){
+  if(!c) return '<div class="kc empty"></div>';
+  const main = mode==='k'? c[1] : c[0];
+  const second = mode==='both'? `<i>${c[1]}</i>` : '';
+  return `<div class="kc" onclick="speakJa('${c[0]}')"><b>${main}</b>${second}<small>${c[2]}</small></div>`;
+}
+function render(){
+  for(const g of ['seion','dakuon','youon']){
+    const cls = g==='youon'?'grid3':'grid5';
+    document.getElementById(g).innerHTML = KANA_ROWS[g].map(([row,cells])=>
+      `<div class="rowlabel">${row}</div><div class="${cls}">${cells.map(cell).join('')}</div>`).join('');
+  }
+}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); mode=b.dataset.m; render();
+});
+document.getElementById('hideR').onchange=e=>document.body.classList.toggle('hide-r',e.target.checked);
+render();
+</script>
+</body>
+</html>

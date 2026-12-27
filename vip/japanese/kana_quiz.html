@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>假名练习 | 日语学习</title>
+<link rel="stylesheet" href="ja.css">
+<script src="../vip_common.js?v=7"></script>
+<script>(function(){var s=VipSession.get();if(!s||s.userId!=='jerry')location.replace('../index.html');})();</script>
+<script src="/pwa.js?v=4" defer></script>
+</head>
+<body>
+<div class="page">
+  <div class="top"><a href="index.html" class="back">← 日语学习</a></div>
+
+  <!-- 设置 -->
+  <div class="card" id="setup">
+    <h1>假名过关练习</h1>
+    <p class="sub">选好范围，一题一题点着做。答错的题会在最后再出一次。</p>
+    <h2>范围</h2>
+    <div class="chips" id="rowChips"></div>
+    <p class="note"><a href="#" onclick="pickRows('seion');return false">全选清音</a> ・ <a href="#" onclick="pickRows('all');return false">全选</a> ・ <a href="#" onclick="pickRows('none');return false">清空</a></p>
+    <h2>假名</h2>
+    <div class="seg" id="scriptSeg"><button data-v="h" class="on">平假名</button><button data-v="k">片假名</button><button data-v="mix">混合</button></div>
+    <h2>题型</h2>
+    <div class="seg" id="dirSeg"><button data-v="k2r" class="on">看假名选读音</button><button data-v="r2k">看读音选假名</button><button data-v="h2k">平↔片 对应</button></div>
+    <h2>题数</h2>
+    <div class="seg" id="numSeg"><button data-v="10">10</button><button data-v="20" class="on">20</button><button data-v="0">全部</button></div>
+    <p class="foot" style="margin-top:16px"><button class="btn" onclick="start()">开始</button>
+      <button class="btn ghost" id="wrongBtn" onclick="start(true)" style="display:none">错题再练</button></p>
+  </div>
+
+  <!-- 答题 -->
+  <div class="card" id="quiz" style="display:none">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="stat"><span id="qNo"></span><span id="score"></span></div>
+    <div class="q-prompt" id="prompt" onclick="speakPrompt()"></div>
+    <div class="q-hint" id="hint"></div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb"></div>
+    <p class="foot"><button class="btn" id="nextBtn" onclick="next()" style="display:none">下一题</button></p>
+  </div>
+
+  <!-- 结果 -->
+  <div class="card" id="result" style="display:none">
+    <h1 id="resTitle"></h1>
+    <p class="sub" id="resSub"></p>
+    <div id="resWrong"></div>
+    <p class="foot"><button class="btn" onclick="start(true)" id="retryWrong">只练错的</button>
+      <button class="btn ghost" onclick="show('setup')">重新设置</button></p>
+  </div>
+</div>
+<script src="kana_data.js"></script>
+<script>
+const LS_KEY='ja_kana_wrong', LS_ROWS='ja_kana_rows';
+const ALL_ROWS=[];
+for(const g of ['seion','dakuon','youon']) for(const [row] of KANA_ROWS[g]) ALL_ROWS.push(g+':'+row);
+const label = id => { const [g,r]=id.split(':'); return g==='youon'? r+'ゃ行' : r; };
+let selRows = new Set(load(LS_ROWS, ['seion:あ行','seion:か行','seion:さ行','seion:た行','seion:な行']));
+const opt = {script:'h', dir:'k2r', num:20};
+
+function load(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v||d; }catch(e){ return d; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+function renderChips(){
+  document.getElementById('rowChips').innerHTML = ALL_ROWS.map(id=>
+    `<label><input type="checkbox" value="${id}" ${selRows.has(id)?'checked':''}>${label(id)}</label>`).join('');
+  document.querySelectorAll('#rowChips input').forEach(i=>i.onchange=()=>{ i.checked?selRows.add(i.value):selRows.delete(i.value); save(LS_ROWS,[...selRows]); });
+  document.getElementById('wrongBtn').style.display = load(LS_KEY,[]).length? '' : 'none';
+}
+function pickRows(w){ selRows = new Set(w==='all'?ALL_ROWS : w==='seion'?ALL_ROWS.filter(x=>x.startsWith('seion')) : []); save(LS_ROWS,[...selRows]); renderChips(); }
+for(const [segId,key] of [['scriptSeg','script'],['dirSeg','dir'],['numSeg','num']]){
+  document.querySelectorAll('#'+segId+' button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#'+segId+' button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    opt[key] = key==='num'? +b.dataset.v : b.dataset.v;
+  });
+}
+function show(id){ for(const s of ['setup','quiz','result']) document.getElementById(s).style.display = s===id?'':'none'; if(id==='setup') renderChips(); }
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+let pool=[], queue=[], cur=null, idx=0, total=0, right=0, wrongSet=new Map(), answered=false, retried=new Set();
+function itemsFor(rows){
+  const out=[];
+  for(const g of ['seion','dakuon','youon']) for(const [row,cells] of KANA_ROWS[g]) if(rows.has(g+':'+row)) for(const c of cells) if(c) out.push({h:c[0],k:c[1],r:c[2]});
+  return out;
+}
+function start(wrongOnly){
+  pool = itemsFor(new Set(ALL_ROWS)); // 干扰项来源
+  let items;
+  if(wrongOnly){ const w=new Set(load(LS_KEY,[])); items = pool.filter(x=>w.has(x.h)); }
+  else items = itemsFor(selRows);
+  if(!items.length){ alert(wrongOnly?'没有错题啦 🎉':'先选一个范围吧'); return; }
+  shuffle(items);
+  if(!wrongOnly && opt.num) items = items.slice(0,opt.num);
+  queue = items.map(it=>({it, script: opt.script==='mix'? (Math.random()<.5?'h':'k') : opt.script}));
+  idx=0; total=queue.length; right=0; wrongSet=new Map(); retried=new Set();
+  show('quiz'); ask();
+}
+function face(it,s){ return s==='k'? it.k : it.h; }
+function distractors(it, s, getVal){
+  const val=getVal(it), set=new Set([val]), res=[];
+  const conf = KANA_CONFUSE.find(g=>g.includes(it.h)||g.includes(it.k));
+  const cand = shuffle(pool.filter(x=>x!==it && conf && (conf.includes(x.h)||conf.includes(x.k))))
+      .concat(shuffle(pool.filter(x=>x!==it && x.r.length===it.r.length)), shuffle(pool.slice()));
+  for(const x of cand){ const v=getVal(x); if(!set.has(v)){ set.add(v); res.push(v); } if(res.length===3) break; }
+  return res;
+}
+function ask(){
+  answered=false; cur=queue[idx]; const {it,script}=cur;
+  let prompt, hint, getVal;
+  if(opt.dir==='k2r'){ prompt=face(it,script); hint='这个假名怎么读？'; getVal=x=>x.r; }
+  else if(opt.dir==='r2k'){ prompt=it.r; hint='选出对应的'+(script==='k'?'片假名':'平假名'); getVal=x=>face(x,script); }
+  else { prompt=face(it,script); const other=script==='k'?'h':'k'; hint='选出对应的'+(other==='k'?'片假名':'平假名'); getVal=x=>face(x,other); }
+  cur.answer=getVal(it);
+  const opts=shuffle([cur.answer, ...distractors(it,script,getVal)]);
+  document.getElementById('prompt').textContent=prompt;
+  document.getElementById('prompt').style.fontSize = opt.dir==='r2k'? '2.6rem':'';
+  document.getElementById('hint').textContent=hint;
+  document.getElementById('opts').innerHTML=opts.map(o=>`<button class="opt-btn">${o}</button>`).join('');
+  document.querySelectorAll('.opt-btn').forEach(b=>b.onclick=()=>choose(b));
+  document.getElementById('fb').innerHTML=''; document.getElementById('nextBtn').style.display='none';
+  document.getElementById('qNo').textContent=`第 ${idx+1} / ${queue.length} 题`;
+  document.getElementById('score').textContent=`答对 ${right}`;
+  document.getElementById('bar').style.width=(idx/queue.length*100)+'%';
+}
+function choose(b){
+  if(answered) return; answered=true;
+  const {it}=cur, ok = b.textContent===cur.answer;
+  document.querySelectorAll('.opt-btn').forEach(x=>{ if(x.textContent===cur.answer) x.classList.add('ok'); });
+  speakJa(it.h);
+  const info=`${it.h}・${it.k}・${it.r}`, tip=KANA_TIPS[it.r]? `<br><small>💡 ${KANA_TIPS[it.r]}</small>`:'';
+  if(ok){ if(!retried.has(it.h)) right++; document.getElementById('fb').innerHTML=`<span class="ok">✔ 对了！</span> ${info}${tip}`; setTimeout(()=>{ if(answered) next(); }, tip?1600:800); }
+  else {
+    b.classList.add('ng'); wrongSet.set(it.h,it);
+    if(!retried.has(it.h)){ retried.add(it.h); queue.push({it, script:cur.script}); }
+    document.getElementById('fb').innerHTML=`<span class="ng">✘ 不对</span>，正确是 <b>${cur.answer}</b>（${info}）${tip}<br><small>这题最后会再出一次</small>`;
+    document.getElementById('nextBtn').style.display='';
+  }
+}
+function speakPrompt(){ if(cur) speakJa(cur.it.h); }
+function next(){
+  if(!answered) return; answered=false; idx++;
+  if(idx<queue.length) ask(); else finish();
+}
+function finish(){
+  const stored=new Set(load(LS_KEY,[]));
+  // 本轮答对且没错过的从错题本移除；错的加入
+  for(const q of queue){ if(!wrongSet.has(q.it.h)) stored.delete(q.it.h); }
+  for(const h of wrongSet.keys()) stored.add(h);
+  save(LS_KEY,[...stored]);
+  const pct=Math.round(right/total*100);
+  document.getElementById('resTitle').textContent = pct===100?'全对！🎉': pct>=80?'不错！👍':'继续加油 💪';
+  document.getElementById('resSub').textContent=`一次答对 ${right} / ${total}（${pct}%）`;
+  document.getElementById('resWrong').innerHTML = wrongSet.size? '<p class="note" style="text-align:center">这次错过的：</p><div class="wrong-list">'+[...wrongSet.values()].map(x=>`<span onclick="speakJa('${x.h}')">${x.h} ${x.k} <small>${x.r}</small></span>`).join('')+'</div>' : '';
+  document.getElementById('retryWrong').style.display = stored.size? '':'none';
+  show('result');
+}
+renderChips();
+</script>
+</body>
+</html>
