@@ -191,6 +191,7 @@
         function hideLogin() {
             document.getElementById('loginModal').classList.remove('active');
             currentUser = null;
+            clearPending();
             if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
             if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
         }
@@ -299,9 +300,29 @@
                     return;
                 }
 
+                try { localStorage.setItem(PENDING_KEY, JSON.stringify({ token: data.token, userId: loginId(), card: !!currentUser, expires: Date.now() + 300000 })); } catch (e) {}
+                startPolling(data.token, 300);
+            } catch(e) {
+                errEl.textContent = e.name === 'AbortError' ? '请求超时' : '网络错误: ' + e.message;
+                errEl.style.display = 'block';
+                callBtn.disabled = false;
+                callBtn.textContent = '📞 呼叫管理员登录';
+            }
+        }
+
+        // Wait for the admin's answer. The pending request is also kept in localStorage, so if
+        // this page is left (e.g. the installed app opens the Slack approval link in its own
+        // window) and then opened again, the wait resumes and the login still completes.
+        const PENDING_KEY = 'vip_pending_login';
+        function clearPending() { try { localStorage.removeItem(PENDING_KEY); } catch (e) {} }
+        function startPolling(token, secondsLeft) {
+                const callBtn = document.getElementById('callBtn');
+                const errEl = document.getElementById('errorMsg');
+                const pollStatusEl = document.getElementById('pollStatus');
+                const countdownEl = document.getElementById('pollCountdown');
+                callBtn.disabled = true;
                 callBtn.textContent = '⏳ 已发送，等待审批';
                 pollStatusEl.style.display = 'block';
-                let secondsLeft = 300;
                 countdownEl.textContent = secondsLeft;
 
                 countdownInterval = setInterval(() => {
@@ -311,14 +332,14 @@
                         clearInterval(countdownInterval); countdownInterval = null;
                         clearInterval(pollInterval); pollInterval = null;
                         pollStatusEl.style.display = 'none';
-                        errEl.textContent = '请求已过期，请重试';
+                        clearPending(); errEl.textContent = '请求已过期，请重试';
                         errEl.style.display = 'block';
                         callBtn.disabled = false;
                         callBtn.textContent = '📞 呼叫管理员登录';
                     }
                 }, 1000);
 
-                const pollUrl = (API || window.location.origin) + '/api/auth/poll/' + data.token;
+                const pollUrl = (API || window.location.origin) + '/api/auth/poll/' + token;
                 pollInterval = setInterval(async () => {
                     try {
                         const pr = await fetch(pollUrl);
@@ -327,12 +348,13 @@
                         if (pd.status === 'approved' && pd.sessionToken) {
                             clearInterval(pollInterval); pollInterval = null;
                             clearInterval(countdownInterval); countdownInterval = null;
+                            clearPending();
                             await finishLogin(pd.sessionToken, pd.userId, pd.name);
                         } else if (pd.status === 'rejected') {
                             clearInterval(pollInterval); pollInterval = null;
                             clearInterval(countdownInterval); countdownInterval = null;
                             pollStatusEl.style.display = 'none';
-                            errEl.textContent = '管理员拒绝了登录请求';
+                            clearPending(); errEl.textContent = '管理员拒绝了登录请求';
                             errEl.style.display = 'block';
                             callBtn.disabled = false;
                             callBtn.textContent = '📞 呼叫管理员登录';
@@ -340,21 +362,26 @@
                             clearInterval(pollInterval); pollInterval = null;
                             clearInterval(countdownInterval); countdownInterval = null;
                             pollStatusEl.style.display = 'none';
-                            errEl.textContent = '请求已过期，请重试';
+                            clearPending(); errEl.textContent = '请求已过期，请重试';
                             errEl.style.display = 'block';
                             callBtn.disabled = false;
                             callBtn.textContent = '📞 呼叫管理员登录';
                         }
                     } catch(e) {}
                 }, 3000);
-
-            } catch(e) {
-                errEl.textContent = e.name === 'AbortError' ? '请求超时' : '网络错误: ' + e.message;
-                errEl.style.display = 'block';
-                callBtn.disabled = false;
-                callBtn.textContent = '📞 呼叫管理员登录';
-            }
         }
+
+        // Resume a request that was still waiting when this page was left.
+        (function resumePending() {
+            let p = null;
+            try { p = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch (e) {}
+            if (!p || !p.token) return;
+            const left = Math.floor((p.expires - Date.now()) / 1000);
+            if (left <= 0) { clearPending(); return; }
+            showLogin(p.card && users[p.userId] ? p.userId : null);
+            if (!currentUser) document.getElementById('usernameInput').value = p.userId || '';
+            startPolling(p.token, left);
+        })();
 
         document.getElementById('loginModal').addEventListener('click', function(e) {
             if (e.target === this) hideLogin();
